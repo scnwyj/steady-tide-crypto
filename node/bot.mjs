@@ -13,8 +13,9 @@
 //   - Rebalance only on a direction change or >1.5% of equity drift.
 //   - Daily brake: down 0.8% in a UTC day, flatten and sit out the rest of that day.
 //   - Flatten everything shortly before the race deadline and open nothing after.
-//   - Fill pacing: if accepted orders fall behind the 10-fill gate late in the race,
-//     make small BTC trims/adds to clear it with margin.
+//   - Fill pacing: small BTC trims/adds every few hours keep accepted orders well
+//     clear of the 10-fill gate and the tagged-order share high, at a fee cost of
+//     roughly half a dollar per pacing order on a $100k paper account.
 // Every order is tagged mf1.<commit8>.<n>. Prices come from Kraken's public API
 // (predicted.gg serves no quotes). Paper only: no real money moves on predicted.gg.
 //
@@ -196,7 +197,7 @@ async function cycle(instruments) {
   }
 
   const hoursLeft = (RACE_END - Date.now()) / 3600_000;
-  if (!flattening && hoursLeft < 60 && state.accepted < 14 && Date.now() - state.lastPacingAt > 6 * 3600_000) {
+  if (!flattening && hoursLeft < 110 && state.accepted < 48 && Date.now() - state.lastPacingAt > 3 * 3600_000) {
     state.lastPacingAt = Date.now();
     const symbol = 'BTC-PERP.HYPERLIQUID';
     const price = prices.BTC.last;

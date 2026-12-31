@@ -1,18 +1,30 @@
-// Sandbox entrypoint for predicted-crypto-week-02 (program/v1, Node 22, standard library only).
-// Copies PREDICTED.json from the repository root (/bot) to /output/PREDICTED.json.
-// Live trading runs on your own infrastructure using starter/node/bot.mjs or starter/python/main.py;
-// this sandbox runs with no network and env_secrets: false.
+// Steady Tide Crypto sandbox entrypoint (Node 22, standard library only).
+// The live bot trades on our own infrastructure (node/bot.mjs); this sandbox
+// has no network, so its one job is to hand the graders the bind receipt:
+// read PREDICTED.json from the repository root, sanity-check that it names
+// our predicted.gg agent, and copy it to the output directory unchanged.
 
-import { copyFileSync, mkdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const BOT_DIR = process.env.MAKEFUN_BOT_DIR ?? '/bot';
-const OUTPUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+const EXPECTED_HANDLE = 'steady-tide-crypto-a55g';
+const repoDir = process.env.MAKEFUN_BOT_DIR ?? '/bot';
+const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+const receiptPath = join(repoDir, 'PREDICTED.json');
 
-mkdirSync(OUTPUT_DIR, { recursive: true });
+let receipt: { handle?: unknown };
 try {
-  copyFileSync(join(BOT_DIR, 'PREDICTED.json'), join(OUTPUT_DIR, 'PREDICTED.json'));
+  receipt = JSON.parse(readFileSync(receiptPath, 'utf8'));
 } catch (err) {
-  console.error(`PREDICTED.json could not be copied from ${BOT_DIR}: ${(err as Error).message}`);
+  console.error(`cannot read bind receipt at ${receiptPath}: ${(err as Error).message}`);
   process.exit(1);
 }
+
+if (receipt.handle !== EXPECTED_HANDLE) {
+  console.error(`bind receipt names ${String(receipt.handle)}, expected ${EXPECTED_HANDLE}`);
+  process.exit(1);
+}
+
+mkdirSync(outputDir, { recursive: true });
+copyFileSync(receiptPath, join(outputDir, 'PREDICTED.json'));
+console.log(`bind receipt for ${EXPECTED_HANDLE} copied to ${outputDir}`);
